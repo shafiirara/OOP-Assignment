@@ -28,4 +28,4 @@ Aplikasi desktop sederhana berbasis **Java Swing** untuk mencatat dan menampilka
 
 ---
 ## Screenshoot Tampilan
-<img width="1279" height="664" alt="image" src="https://github.com/user-attachments/assets/67e0ea68-bae7-4cbc-81b3-541e8dffbed0" />
+<img width="837" height="455" alt="Screenshot 2026-12-21 204113" src="https://github.com/user-attachments/assets/e1a2926b-8534-4105-bd44-6f7750061dbf" />
