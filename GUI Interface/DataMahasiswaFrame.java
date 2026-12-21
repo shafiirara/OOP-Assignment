@@ -1,124 +1,383 @@
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
-import java.awt.event.*;
-import javax.swing.*;
+import java.awt.Insets;
+import java.awt.Point;
+import java.awt.RenderingHints;
+import java.awt.Window;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.JWindow;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
+import javax.swing.border.Border;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 
 public class DataMahasiswaFrame extends JFrame {
+    private static final Color CANVAS_BG = new Color(0xF5, 0xF4, 0xF0);
+    private static final Color SURFACE = Color.WHITE;
+    private static final Color SURFACE_ALT = new Color(0xFA, 0xF9, 0xF7);
+    private static final Color LINE = new Color(0xE0, 0xDD, 0xD6);
+    private static final Color LINE_STRONG = new Color(0xC5, 0xC0, 0xB7);
 
-    private JTextField fieldNim;
-    private JTextField fieldNama;
-    private JComboBox<String> comboProdi;
-    private JTextArea areaDaftar;
-    private JButton tombolSimpan;
-    private JButton tombolResetForm;
-    private JButton tombolResetSemua;
+    private static final Color INK = new Color(0x1D, 0x22, 0x27);
+    private static final Color INK_SUBTLE = new Color(0x63, 0x6B, 0x74);
+
+    private static final Color CHARCOAL = new Color(0x2B, 0x33, 0x3B);
+    private static final Color CHARCOAL_HOVER = new Color(0x19, 0x1E, 0x23);
+    private static final Color SELECTION_BG = new Color(0xEC, 0xF0, 0xF4);
+
+    private static final Color DANGER_INK = new Color(0x9F, 0x2D, 0x2D);
+    private static final Color DANGER_BG = new Color(0xFC, 0xF4, 0xF4);
+    private static final Color DANGER_LINE = new Color(0xE5, 0xC1, 0xC1);
+
+    private static final Color TOAST_INFO_ACCENT = new Color(0x3B, 0x59, 0x78);
+    private static final Color TOAST_OK_ACCENT = new Color(0x24, 0x6B, 0x43);
+    private static final Color TOAST_ERR_ACCENT = new Color(0xA3, 0x2A, 0x2A);
+
+    private static final String[] PRODI_LIST = {
+        "Teknik Informatika",
+        "Sistem Informasi",
+        "Teknik Komputer",
+        "Ilmu Komputer"
+    };
+
+    private final DefaultTableModel model = new DefaultTableModel(
+            new Object[]{"ID", "Nama", "Program Studi"}, 0
+    ) {
+        @Override
+        public boolean isCellEditable(int row, int column) {
+            return false;
+        }
+    };
+
+    private final JTable table = new JTable(model);
+    private final JLabel lblSelectedId = new JLabel("-");
+    private final JTextField fieldNim = new JTextField();
+    private final JTextField fieldNama = new JTextField();
+    private final JComboBox<String> comboProdi = new JComboBox<>(PRODI_LIST);
+
+    private final JButton tombolSimpan = new FlatButton("Simpan", ButtonTone.PRIMARY);
+    private final JButton tombolUpdate = new FlatButton("Update", ButtonTone.NEUTRAL);
+    private final JButton tombolResetForm = new FlatButton("Reset Form", ButtonTone.GHOST);
+    private final JButton tombolResetSemua = new FlatButton("Reset Semua", ButtonTone.DANGER);
+
+    private final JLabel lblStatus = new JLabel("Ready");
+    private final ToastPopup toastPopup = new ToastPopup(this);
+    private int nextId = 1;
 
     public DataMahasiswaFrame() {
-        setTitle("Pendataan Mahasiswa");
-        setSize(540, 430);
-        setLocationRelativeTo(null);
+        super("Pendataan Mahasiswa");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setLayout(new BorderLayout(10, 10));
+        setSize(900, 480);
+        setMinimumSize(new Dimension(780, 430));
+        setLocationRelativeTo(null);
 
-        JPanel panelUtama = new JPanel(new BorderLayout(10, 10));
-        panelUtama.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel root = new JPanel(new BorderLayout(0, 14));
+        root.setBackground(CANVAS_BG);
+        root.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
 
-        JPanel panelInput = new JPanel(new GridLayout(3, 2, 8, 8));
-        panelInput.setBorder(BorderFactory.createTitledBorder("Form Input"));
+        root.add(buildHeader(), BorderLayout.NORTH);
 
-        fieldNim = new JTextField();
-        fieldNama = new JTextField();
-        String[] prodi = {
-            "Teknik Informatika",
-            "Sistem Informasi",
-            "Teknik Komputer",
-            "Ilmu Komputer"
-        };
-        comboProdi = new JComboBox<>(prodi);
+        JPanel split = new JPanel(new GridBagLayout());
+        split.setOpaque(false);
 
-        panelInput.add(new JLabel("NIM"));
-        panelInput.add(fieldNim);
-        panelInput.add(new JLabel("Nama"));
-        panelInput.add(fieldNama);
-        panelInput.add(new JLabel("Program Studi"));
-        panelInput.add(comboProdi);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridy = 0;
+        gbc.weighty = 1.0;
+        gbc.fill = GridBagConstraints.BOTH;
 
-        areaDaftar = new JTextArea();
-        areaDaftar.setEditable(false);
-        JPanel panelDaftar = new JPanel(new BorderLayout());
-        panelDaftar.setBorder(BorderFactory.createTitledBorder("Daftar Mahasiswa"));
-        panelDaftar.add(new JScrollPane(areaDaftar), BorderLayout.CENTER);
+        gbc.gridx = 0;
+        gbc.weightx = 0.0;
+        gbc.insets = new Insets(0, 0, 0, 16);
+        JPanel leftCol = buildLeftColumn();
+        leftCol.setPreferredSize(new Dimension(355, 0));
+        split.add(leftCol, gbc);
 
-        tombolResetSemua = new JButton("Reset Semua");
-        tombolResetForm = new JButton("Reset Form");
-        tombolSimpan = new JButton("Simpan");
+        gbc.gridx = 1;
+        gbc.weightx = 1.0;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        split.add(buildTablePanel(), gbc);
 
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
-        panelTombol.add(tombolResetSemua);
-        panelTombol.add(tombolResetForm);
-        panelTombol.add(tombolSimpan);
+        root.add(split, BorderLayout.CENTER);
+        setContentPane(root);
 
-        panelUtama.add(panelInput, BorderLayout.NORTH);
-        panelUtama.add(panelDaftar, BorderLayout.CENTER);
-        panelUtama.add(panelTombol, BorderLayout.SOUTH);
-        add(panelUtama);
+        wireEvents();
+    }
 
-        tombolSimpan.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                String nim = fieldNim.getText().trim();
-                String nama = fieldNama.getText().trim();
-                String jurusan = (String) comboProdi.getSelectedItem();
+    private static Font uiFont(int style, int size) {
+        String[] families = {"Segoe UI", "Calibri", "SansSerif"};
+        for (String name : families) {
+            Font f = new Font(name, style, size);
+            if (f.getFamily().equalsIgnoreCase(name) || name.equals("SansSerif")) {
+                return f;
+            }
+        }
+        return new Font("SansSerif", style, size);
+    }
 
-                if (nim.isEmpty() || nama.isEmpty()) {
-                    JOptionPane.showMessageDialog(
-                        DataMahasiswaFrame.this,
-                        "NIM dan Nama tidak boleh kosong.",
-                        "Peringatan",
-                        JOptionPane.WARNING_MESSAGE
-                    );
-                    return;
-                }
+    private JPanel buildHeader() {
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setOpaque(false);
 
-                areaDaftar.append(nim + " | " + nama + " | " + jurusan + "\n");
-                bersihkanInput();
+        JLabel title = new JLabel("Pendataan Mahasiswa");
+        title.setFont(uiFont(Font.BOLD, 20));
+        title.setForeground(INK);
+
+        JPanel statusPill = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        statusPill.setBackground(SURFACE);
+        statusPill.setBorder(new RoundedBorder(LINE, 12));
+        lblStatus.setFont(uiFont(Font.BOLD, 12));
+        lblStatus.setForeground(INK_SUBTLE);
+        statusPill.add(lblStatus);
+
+        header.add(title, BorderLayout.WEST);
+        header.add(statusPill, BorderLayout.EAST);
+        return header;
+    }
+
+    private JPanel buildLeftColumn() {
+        JPanel col = new JPanel();
+        col.setLayout(new BoxLayout(col, BoxLayout.Y_AXIS));
+        col.setOpaque(false);
+
+        JPanel formCard = new JPanel(new GridBagLayout());
+        formCard.setBackground(SURFACE);
+        formCard.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedBorder(LINE, 10),
+                BorderFactory.createEmptyBorder(16, 16, 16, 16)
+        ));
+        formCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+
+        JLabel lblId = fieldLabel("ID / NIM");
+        lblSelectedId.setFont(uiFont(Font.BOLD, 13));
+        lblSelectedId.setForeground(INK_SUBTLE);
+        lblSelectedId.setBackground(SURFACE_ALT);
+        lblSelectedId.setOpaque(true);
+        lblSelectedId.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedBorder(LINE, 7),
+                BorderFactory.createEmptyBorder(9, 12, 9, 12)
+        ));
+
+        styleInput(fieldNim);
+        styleInput(fieldNama);
+
+        comboProdi.setFont(uiFont(Font.PLAIN, 13));
+        comboProdi.setForeground(INK);
+        comboProdi.setBackground(SURFACE);
+        comboProdi.setPreferredSize(new Dimension(0, 38));
+
+        gbc.gridx = 0; gbc.gridy = 0; gbc.insets = new Insets(0, 0, 4, 0);
+        formCard.add(lblId, gbc);
+
+        gbc.gridy = 1; gbc.insets = new Insets(0, 0, 11, 0);
+        formCard.add(lblSelectedId, gbc);
+
+        gbc.gridy = 2; gbc.insets = new Insets(0, 0, 4, 0);
+        formCard.add(fieldLabel("NIM"), gbc);
+
+        gbc.gridy = 3; gbc.insets = new Insets(0, 0, 11, 0);
+        formCard.add(fieldNim, gbc);
+
+        gbc.gridy = 4; gbc.insets = new Insets(0, 0, 4, 0);
+        formCard.add(fieldLabel("Nama"), gbc);
+
+        gbc.gridy = 5; gbc.insets = new Insets(0, 0, 11, 0);
+        formCard.add(fieldNama, gbc);
+
+        gbc.gridy = 6; gbc.insets = new Insets(0, 0, 4, 0);
+        formCard.add(fieldLabel("Program Studi"), gbc);
+
+        gbc.gridy = 7; gbc.insets = new Insets(0, 0, 0, 0);
+        formCard.add(comboProdi, gbc);
+
+        JPanel actionCard = new JPanel();
+        actionCard.setLayout(new BoxLayout(actionCard, BoxLayout.Y_AXIS));
+        actionCard.setBackground(SURFACE);
+        actionCard.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedBorder(LINE, 10),
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)
+        ));
+        actionCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel rowPrimary = new JPanel(new GridLayout(1, 2, 10, 0));
+        rowPrimary.setOpaque(false);
+        rowPrimary.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        rowPrimary.add(tombolSimpan);
+        rowPrimary.add(tombolUpdate);
+
+        JPanel rowSecondary = new JPanel(new GridLayout(1, 2, 10, 0));
+        rowSecondary.setOpaque(false);
+        rowSecondary.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        rowSecondary.add(tombolResetForm);
+        rowSecondary.add(tombolResetSemua);
+
+        actionCard.add(rowPrimary);
+        actionCard.add(Box.createVerticalStrut(10));
+        actionCard.add(rowSecondary);
+
+        col.add(formCard);
+        col.add(Box.createVerticalStrut(12));
+        col.add(actionCard);
+        col.add(Box.createVerticalGlue());
+        return col;
+    }
+
+    private static JLabel fieldLabel(String text) {
+        JLabel l = new JLabel(text);
+        l.setFont(uiFont(Font.PLAIN, 12));
+        l.setForeground(INK_SUBTLE);
+        return l;
+    }
+
+    private static void styleInput(JTextField field) {
+        field.setFont(uiFont(Font.PLAIN, 14));
+        field.setForeground(INK);
+        field.setBackground(SURFACE);
+        field.setCaretColor(INK);
+        field.setPreferredSize(new Dimension(0, 38));
+        field.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedBorder(LINE_STRONG, 7),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
+    }
+
+    private JPanel buildTablePanel() {
+        JPanel card = new JPanel(new BorderLayout());
+        card.setBackground(SURFACE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                new RoundedBorder(LINE, 10),
+                BorderFactory.createEmptyBorder(4, 4, 4, 4)
+        ));
+
+        table.setFont(uiFont(Font.PLAIN, 13));
+        table.setForeground(INK);
+        table.setBackground(SURFACE);
+        table.setRowHeight(32);
+        table.setShowHorizontalLines(true);
+        table.setShowVerticalLines(false);
+        table.setGridColor(new Color(0xF0, 0xEE, 0xEA));
+        table.setIntercellSpacing(new Dimension(0, 0));
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionBackground(SELECTION_BG);
+        table.setSelectionForeground(INK);
+        table.setFillsViewportHeight(true);
+
+        table.getTableHeader().setFont(uiFont(Font.BOLD, 12));
+        table.getTableHeader().setForeground(INK_SUBTLE);
+        table.getTableHeader().setBackground(SURFACE_ALT);
+        table.getTableHeader().setPreferredSize(new Dimension(0, 36));
+        table.getTableHeader().setReorderingAllowed(false);
+
+        DefaultTableCellRenderer idRenderer = new DefaultTableCellRenderer();
+        idRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        table.getColumnModel().getColumn(0).setPreferredWidth(110);
+        table.getColumnModel().getColumn(0).setMinWidth(90);
+        table.getColumnModel().getColumn(0).setMaxWidth(140);
+        table.getColumnModel().getColumn(0).setCellRenderer(idRenderer);
+
+        DefaultTableCellRenderer namaRenderer = new DefaultTableCellRenderer();
+        namaRenderer.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+        table.getColumnModel().getColumn(1).setPreferredWidth(200);
+        table.getColumnModel().getColumn(1).setCellRenderer(namaRenderer);
+
+        DefaultTableCellRenderer prodiRenderer = new DefaultTableCellRenderer();
+        prodiRenderer.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+        table.getColumnModel().getColumn(2).setPreferredWidth(170);
+        table.getColumnModel().getColumn(2).setCellRenderer(prodiRenderer);
+
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(SURFACE);
+
+        card.add(scroll, BorderLayout.CENTER);
+        return card;
+    }
+
+    private void wireEvents() {
+        table.getSelectionModel().addListSelectionListener(e -> {
+            if (e.getValueIsAdjusting()) return;
+            int row = table.getSelectedRow();
+            if (row >= 0) {
+                String nim = String.valueOf(model.getValueAt(row, 0));
+                lblSelectedId.setText("#" + (row + 1) + " · " + nim);
+                fieldNim.setText(nim);
+                fieldNama.setText(String.valueOf(model.getValueAt(row, 1)));
+                comboProdi.setSelectedItem(String.valueOf(model.getValueAt(row, 2)));
             }
         });
 
-        tombolResetForm.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                bersihkanInput();
-            }
+        tombolSimpan.addActionListener(e -> simpanData());
+        tombolUpdate.addActionListener(e -> updateData());
+        tombolResetForm.addActionListener(e -> {
+            bersihkanInput();
+            table.clearSelection();
+            toastPopup.showToast("Form Reset", "Input form dikosongkan.", "info");
         });
+        tombolResetSemua.addActionListener(e -> resetSemuaData());
 
-        tombolResetSemua.addActionListener(new ActionListener() {
+        addComponentListener(new ComponentAdapter() {
             @Override
-            public void actionPerformed(ActionEvent e) {
-                int jawab = JOptionPane.showConfirmDialog(
-                    DataMahasiswaFrame.this,
-                    "Hapus semua data di daftar dan kosongkan form?",
-                    "Konfirmasi Reset",
-                    JOptionPane.YES_NO_OPTION
-                );
-                if (jawab == JOptionPane.YES_OPTION) {
-                    bersihkanInput();
-                    areaDaftar.setText("");
-                }
+            public void componentMoved(ComponentEvent e) {
+                toastPopup.reposition();
+            }
+
+            @Override
+            public void componentResized(ComponentEvent e) {
+                toastPopup.reposition();
             }
         });
 
         addWindowListener(new WindowAdapter() {
             @Override
+            public void windowIconified(WindowEvent e) {
+                toastPopup.hideToast();
+            }
+
+            @Override
             public void windowClosing(WindowEvent e) {
                 int keluar = JOptionPane.showConfirmDialog(
-                    DataMahasiswaFrame.this,
-                    "Tutup aplikasi?",
-                    "Keluar",
-                    JOptionPane.YES_NO_OPTION
+                        DataMahasiswaFrame.this,
+                        "Tutup aplikasi?",
+                        "Keluar",
+                        JOptionPane.YES_NO_OPTION
                 );
                 if (keluar == JOptionPane.YES_OPTION) {
+                    toastPopup.dispose();
                     dispose();
                     System.exit(0);
                 }
@@ -126,7 +385,71 @@ public class DataMahasiswaFrame extends JFrame {
         });
     }
 
+    private void simpanData() {
+        String nim = fieldNim.getText().trim();
+        String nama = fieldNama.getText().trim();
+        String prodi = (String) comboProdi.getSelectedItem();
+
+        if (nim.isEmpty() || nama.isEmpty()) {
+            lblStatus.setText("Warning");
+            toastPopup.showToast("Input Kurang", "NIM dan Nama tidak boleh kosong.", "err");
+            return;
+        }
+
+        model.addRow(new Object[]{nim, nama, prodi});
+        nextId++;
+        bersihkanInput();
+        table.clearSelection();
+        lblStatus.setText("Saved");
+        toastPopup.showToast("Tersimpan", nama + " ditambahkan ke daftar.", "ok");
+    }
+
+    private void updateData() {
+        int row = table.getSelectedRow();
+        if (row == -1) {
+            lblStatus.setText("No Selection");
+            toastPopup.showToast("Pilih Baris", "Klik salah satu baris di tabel untuk update.", "err");
+            return;
+        }
+
+        String nim = fieldNim.getText().trim();
+        String nama = fieldNama.getText().trim();
+        String prodi = (String) comboProdi.getSelectedItem();
+
+        if (nim.isEmpty() || nama.isEmpty()) {
+            lblStatus.setText("Warning");
+            toastPopup.showToast("Input Kurang", "NIM dan Nama tidak boleh kosong.", "err");
+            return;
+        }
+
+        model.setValueAt(nim, row, 0);
+        model.setValueAt(nama, row, 1);
+        model.setValueAt(prodi, row, 2);
+        bersihkanInput();
+        table.clearSelection();
+        lblStatus.setText("Updated");
+        toastPopup.showToast("Diperbarui", "Data baris #" + (row + 1) + " berhasil di-update.", "ok");
+    }
+
+    private void resetSemuaData() {
+        int jawab = JOptionPane.showConfirmDialog(
+                this,
+                "Hapus semua data di daftar dan kosongkan form?",
+                "Konfirmasi Reset",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (jawab == JOptionPane.YES_OPTION) {
+            model.setRowCount(0);
+            nextId = 1;
+            bersihkanInput();
+            table.clearSelection();
+            lblStatus.setText("Cleared");
+            toastPopup.showToast("Direset", "Semua data daftar telah dihapus.", "ok");
+        }
+    }
+
     private void bersihkanInput() {
+        lblSelectedId.setText("-");
         fieldNim.setText("");
         fieldNama.setText("");
         comboProdi.setSelectedIndex(0);
@@ -134,11 +457,190 @@ public class DataMahasiswaFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                new DataMahasiswaFrame().setVisible(true);
+        SwingUtilities.invokeLater(() -> new DataMahasiswaFrame().setVisible(true));
+    }
+
+    private enum ButtonTone {
+        PRIMARY, NEUTRAL, DANGER, GHOST
+    }
+
+    private static final class FlatButton extends JButton {
+        private final ButtonTone tone;
+        private boolean hover;
+
+        FlatButton(String text, ButtonTone tone) {
+            super(text);
+            this.tone = tone;
+            setFont(uiFont(tone == ButtonTone.PRIMARY ? Font.BOLD : Font.PLAIN, 13));
+            setFocusPainted(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setPreferredSize(new Dimension(0, 36));
+
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hover = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hover = false;
+                    repaint();
+                }
+            });
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            Color fill;
+            Color stroke;
+            Color text;
+
+            if (!isEnabled()) {
+                fill = new Color(0xF1, 0xF0, 0xEC);
+                stroke = LINE;
+                text = new Color(0xA3, 0xA8, 0xB0);
+            } else if (tone == ButtonTone.PRIMARY) {
+                fill = hover ? CHARCOAL_HOVER : CHARCOAL;
+                stroke = fill;
+                text = Color.WHITE;
+            } else if (tone == ButtonTone.DANGER) {
+                fill = hover ? new Color(0xF7, 0xE6, 0xE6) : DANGER_BG;
+                stroke = DANGER_LINE;
+                text = DANGER_INK;
+            } else if (tone == ButtonTone.GHOST) {
+                fill = hover ? SURFACE_ALT : CANVAS_BG;
+                stroke = LINE;
+                text = INK_SUBTLE;
+            } else {
+                fill = hover ? SURFACE_ALT : SURFACE;
+                stroke = hover ? LINE_STRONG : LINE;
+                text = INK;
             }
-        });
+
+            int w = getWidth();
+            int h = getHeight();
+            g2.setColor(fill);
+            g2.fillRoundRect(0, 0, w, h, 8, 8);
+            g2.setColor(stroke);
+            g2.setStroke(new BasicStroke(1f));
+            g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
+
+            g2.setColor(text);
+            g2.setFont(getFont());
+            var fm = g2.getFontMetrics();
+            int tx = (w - fm.stringWidth(getText())) / 2;
+            int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
+            g2.drawString(getText(), tx, ty);
+            g2.dispose();
+        }
+    }
+
+    private static final class RoundedBorder implements Border {
+        private final Color color;
+        private final int radius;
+
+        RoundedBorder(Color color, int radius) {
+            this.color = color;
+            this.radius = radius;
+        }
+
+        @Override
+        public Insets getBorderInsets(Component c) {
+            return new Insets(1, 1, 1, 1);
+        }
+
+        @Override
+        public boolean isBorderOpaque() {
+            return false;
+        }
+
+        @Override
+        public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.drawRoundRect(x, y, width - 1, height - 1, radius, radius);
+            g2.dispose();
+        }
+    }
+
+    private static final class ToastPopup extends JWindow {
+        private final JPanel accentBar = new JPanel();
+        private final JLabel lblTitle = new JLabel();
+        private final JLabel lblMsg = new JLabel();
+        private final Timer hideTimer;
+
+        ToastPopup(JFrame owner) {
+            super(owner);
+            setFocusableWindowState(false);
+
+            JPanel container = new JPanel(new BorderLayout(0, 0));
+            container.setBackground(SURFACE);
+            container.setBorder(new RoundedBorder(LINE_STRONG, 10));
+
+            accentBar.setPreferredSize(new Dimension(5, 0));
+            accentBar.setOpaque(true);
+
+            JPanel textBox = new JPanel();
+            textBox.setLayout(new BoxLayout(textBox, BoxLayout.Y_AXIS));
+            textBox.setOpaque(false);
+            textBox.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 14));
+
+            lblTitle.setFont(uiFont(Font.BOLD, 12));
+            lblMsg.setFont(uiFont(Font.PLAIN, 12));
+            lblMsg.setForeground(INK_SUBTLE);
+
+            textBox.add(lblTitle);
+            textBox.add(Box.createVerticalStrut(2));
+            textBox.add(lblMsg);
+
+            container.add(accentBar, BorderLayout.WEST);
+            container.add(textBox, BorderLayout.CENTER);
+            setContentPane(container);
+
+            hideTimer = new Timer(2600, e -> hideToast());
+            hideTimer.setRepeats(false);
+        }
+
+        void showToast(String title, String message, String type) {
+            Color accent = switch (type) {
+                case "ok" -> TOAST_OK_ACCENT;
+                case "err" -> TOAST_ERR_ACCENT;
+                default -> TOAST_INFO_ACCENT;
+            };
+            accentBar.setBackground(accent);
+            lblTitle.setText(title);
+            lblTitle.setForeground(accent);
+            lblMsg.setText(message);
+
+            pack();
+            reposition();
+            if (!isVisible()) {
+                setVisible(true);
+            }
+            repaint();
+            hideTimer.restart();
+        }
+
+        void reposition() {
+            Window owner = getOwner();
+            if (owner == null || !owner.isShowing() || !isVisible()) return;
+            Point loc = owner.getLocationOnScreen();
+            Dimension size = owner.getSize();
+            setLocation(loc.x + size.width - getWidth() - 28, loc.y + size.height - getHeight() - 28);
+        }
+
+        void hideToast() {
+            hideTimer.stop();
+            setVisible(false);
+        }
     }
 }
